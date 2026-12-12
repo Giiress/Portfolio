@@ -161,7 +161,7 @@
     .info-val a { color: var(--accent); text-decoration: none; }
     .info-val a:hover { text-decoration: underline; }
 
-    /* ── Certification (à activer plus tard) ── */
+    /* ── Certification ── */
     .cert-wrap { display: grid; grid-template-columns: 220px 1fr; gap: 1.5rem; align-items: center; padding: 1.25rem; border-radius: .5rem; background: rgba(255,200,80,.04); border: 1px solid rgba(255,200,80,.2); }
     .cert-wrap img { display: block; width: 100%; border-radius: .35rem; cursor: zoom-in; }
 
@@ -249,19 +249,16 @@
     </div>
   </div>
 
-  <!-- ═══ CERTIFICATION — à activer quand elle sera reçue ═══
-       1. Déposer l'image dans assets/img/twiin-certification.jpg
-       2. Retirer les balises de commentaire autour du bloc ci-dessous
+  <!-- ═══ CERTIFICATION ═══ -->
   <hr class="divider"/>
   <div class="section">
     <div class="section-eyebrow">Certification</div>
     <div class="section-title">Vainqueur du hackathon</div>
     <div class="cert-wrap">
-      <img loading="lazy" decoding="async" src="../assets/img/twiin-certification.jpg" alt="Certification vainqueur du hackathon Build The Future" onclick="openLightbox(this.src)"/>
-      <p class="section-text">Certification remise à l'équipe Twiin, vainqueur du hackathon Build The Future 2026.</p>
+      <img loading="lazy" decoding="async" src="../assets/img/twiin-certification.jpg" alt="Certificat AI Certified Builder de l'Eugenia School décerné à Lucas Fouquet pour la 1re place du hackathon Build the Future, Paris, 20 novembre 2026" onclick="openLightbox(this.src)"/>
+      <p class="section-text">Certificat « AI Certified Builder » remis par l'Eugenia School pour la 1re place du hackathon Build the Future, signé par le jury de H Company, Vercel et l'école. Paris, le 20 novembre 2026.</p>
     </div>
   </div>
-  ═══ FIN CERTIFICATION ═══ -->
 
   <hr class="divider"/>
 
@@ -560,6 +557,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbo
 "Automatisation": "Automation",
 "Vidéo générée par IA": "AI-generated video",
 "Organisé par": "Organised by",
+"Certification": "Certification",
+"Vainqueur du hackathon": "Hackathon winner",
+"Certificat AI Certified Builder de l'Eugenia School décerné à Lucas Fouquet pour la 1re place du hackathon Build the Future, Paris, 20 novembre 2026": "Eugenia School AI Certified Builder certificate awarded to Lucas Fouquet for 1st place at the Build the Future hackathon, Paris, 20 November 2026",
+"Certificat « AI Certified Builder » remis par l'Eugenia School pour la 1re place du hackathon Build the Future, signé par le jury de H Company, Vercel et l'école. Paris, le 20 novembre 2026.": "“AI Certified Builder” certificate awarded by Eugenia School for 1st place at the Build the Future hackathon, signed by the jury from H Company, Vercel and the school. Paris, 20 November 2026.",
 "Fermer": "Close"
 }</script>
 <script src="../i18n.js" defer></script>
