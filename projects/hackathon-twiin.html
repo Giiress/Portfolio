@@ -87,10 +87,10 @@
     .shot figcaption { padding: .55rem .85rem; font-size: .75rem; color: var(--muted); }
     .shot.wide { grid-column: 1 / -1; width: 100%; max-width: 640px; justify-self: start; }
     .shot.wide img { aspect-ratio: auto; height: auto; object-fit: contain; } /* photo source 800 px : affichée à 640 px max pour rester nette */
-    .visuals { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
-    .visual { width: 160px; border-radius: .4rem; overflow: hidden; border: 1px solid rgba(255,255,255,.08); cursor: zoom-in; transition: transform .25s, border-color .25s; }
+    .visuals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1rem; max-width: 640px; } /* 3 visuels alignés sur la largeur de la photo */
+    .visual { border-radius: .5rem; overflow: hidden; border: 1px solid rgba(255,255,255,.08); cursor: zoom-in; transition: transform .25s, border-color .25s; }
     .visual:hover { transform: translateY(-3px); border-color: rgba(var(--accent-rgb),.4); }
-    .visual img { display: block; width: 100%; height: auto; }
+    .visual img { display: block; width: 100%; aspect-ratio: 4/5; object-fit: cover; }
 
     /* ── Feature cards ── */
     .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 1rem; margin-top: 1.5rem; }
@@ -177,6 +177,7 @@
       .row-val { justify-self: start; }
       .cert-wrap { grid-template-columns: 1fr; }
       .gallery { grid-template-columns: 1fr; }
+      .visuals { gap: .6rem; }
     }
   </style>
   <script src="../consent.js" defer></script>
