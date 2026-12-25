@@ -25,14 +25,14 @@
     #universe { z-index: 1; }
     #rocket-cursor {
       position: fixed; z-index: 2147483647; pointer-events: none; /* au-dessus de tout, y compris le bandeau cookies (10000) */
-      top: 0; left: 0; will-change: left, top; opacity: 0;
+      top: 0; left: 0; will-change: transform; opacity: 0;
       transform: translate(-3px, -2px); /* hotspot au bout de la fusée */
     }
 
     /* ── UI chrome ──────────────────────────────────── */
     .ui-btn {
       position: fixed; z-index: 100;
-      background: rgba(2,2,14,.88); backdrop-filter: blur(14px);
+      background: rgba(2,2,14,.92);
       border: 1px solid rgba(255,255,255,.1); border-radius: .35rem;
       color: rgba(255,255,255,.5); font-size: .73rem; font-weight: 700;
       padding: .38rem .9rem; cursor: pointer; letter-spacing: .08em;
@@ -87,7 +87,8 @@
       display: flex; flex-direction: column; align-items: center;
       transform: translate(-50%, -50%);
       cursor: pointer; z-index: 10;
-      /* no transition on top/left — driven by rAF at 60fps */
+      /* position pilotée par rAF via la propriété `translate` (aucun recalcul de mise en page) */
+      will-change: transform;
     }
     .system-node:hover { transform: translate(-50%, -50%) scale(1.15); z-index: 20; }
     .system-node svg.planet-svg {
@@ -222,7 +223,7 @@
     #tx-about-close {
       position: fixed; top: 1.5rem; left: 1.75rem; z-index: 210;
       display: none; align-items: center; gap: .45rem;
-      background: rgba(2,2,14,.8); backdrop-filter: blur(10px);
+      background: rgba(2,2,14,.94);
       border: 1px solid rgba(255,255,255,.1); border-radius: .35rem;
       color: rgba(255,255,255,.5); font-size: .75rem; font-weight: 700;
       padding: .38rem .9rem; cursor: pointer; letter-spacing: .05em;
@@ -646,7 +647,7 @@
 <div id="transmission">
   <div id="tx-status">Signal reçu — Décodage en cours</div>
   <div class="tx-speaker">
-    <img class="tx-avatar" src="assets/img/lucas-bras-ecartes.png" alt="Lucas Fouquet"/>
+    <img class="tx-avatar" src="assets/img/lucas-bras-ecartes.webp" alt="Lucas Fouquet"/>
     <span class="tx-speaker-name" data-fr="Lucas Fouquet — En direct" data-en="Lucas Fouquet — Live">Lucas Fouquet — En direct</span>
   </div>
   <div id="tx-content"></div>
@@ -663,7 +664,7 @@
       <div class="s-rule"></div>
       <div class="about-wrap">
         <div class="about-photo">
-          <img src="assets/img/moi.jpg" alt="Lucas Fouquet"/>
+          <img src="assets/img/moi.webp" alt="Lucas Fouquet"/>
         </div>
         <div class="about-text">
           <p data-fr="Étudiant en Data & IA, je suis passionné par la transformation des données en insights actionnables et la construction de solutions intelligentes."
@@ -748,7 +749,7 @@
        data-fr="MISSION BRIEFING — TRANSMISSION SÉCURISÉE"
        data-en="MISSION BRIEFING — SECURE TRANSMISSION">MISSION BRIEFING — TRANSMISSION SÉCURISÉE</div>
   <div class="tx-speaker">
-    <img class="tx-avatar" src="assets/img/lucas-salut.png" alt="Lucas Fouquet"/>
+    <img class="tx-avatar" src="assets/img/lucas-salut.webp" alt="Lucas Fouquet"/>
     <span class="tx-speaker-name" data-fr="Lucas Fouquet — Commandant" data-en="Lucas Fouquet — Commander">Lucas Fouquet — Commandant</span>
   </div>
   <div id="intro-content"></div>
@@ -765,7 +766,7 @@
   <div class="s-rule"></div>
   <div class="about-wrap">
     <div class="about-photo">
-      <img src="assets/img/moi.jpg" alt="Lucas Fouquet" onerror="this.style.display='none'"/>
+      <img src="assets/img/moi.webp" alt="Lucas Fouquet" onerror="this.style.display='none'"/>
     </div>
     <div class="about-text">
       <p data-fr="Étudiant en Data & IA, je suis passionné par la transformation des données en insights actionnables et la construction de solutions intelligentes."
@@ -845,7 +846,7 @@
 <!-- Skill detail panel -->
 <div id="skill-panel" onclick="if(event.target===this)closeSkillPanel()">
   <div id="skill-panel-wrap">
-  <img id="sk-drapeau" src="assets/img/lucas-drapeau.png" alt="Lucas"/>
+  <img id="sk-drapeau" src="assets/img/lucas-drapeau.webp" alt="Lucas"/>
   <div class="sk-card" id="skill-card">
     <button class="sk-close-btn" onclick="closeSkillPanel()"
             data-fr="[ FERMER ]" data-en="[ CLOSE ]">[ FERMER ]</button>
@@ -906,9 +907,6 @@ let view    = 'home';   // 'home' | 'hub' | 'projects' | 'skills'
 let lang    = 'fr';
 let hovered = null;     // id of hovered body in home view
 
-// ── Lucas astronaute — sprites préchargés ───────────────────────────────────
-const IMG_DRAPEAU  = new Image(); IMG_DRAPEAU.src  = 'assets/img/lucas-drapeau.png';
-
 // ── World positions ─────────────────────────────────────────────────────────
 const POS = {
   main:    { x:    0, y:    0 },   // Galaxie centrale — identité Lucas Fouquet
@@ -932,6 +930,76 @@ const HIT_WR = { main: 115, nebula: 88, cluster: 74, pulsar: 22, egg: 18 };
 // ── Coordinate helpers ──────────────────────────────────────────────────────
 function w2s(wx, wy) {
   return { x: W / 2 + (wx - cam.x) * cam.zoom, y: H / 2 + (wy - cam.y) * cam.zoom };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  CALQUES PRÉ-RENDUS
+//  Milliers d'étoiles et halos (shadowBlur) sont peints une seule fois hors
+//  écran, puis recopiés à chaque frame. Un calque existe par niveau de zoom de
+//  repos ; pendant un zoom on interpole entre les deux calques voisins.
+// ═══════════════════════════════════════════════════════════════════════════
+const LAYER_SS = 2; // suréchantillonnage : reste net en rotation et en glissé
+let layerCache = new Map();
+let zoomStops  = [1.5, 2.2]; // complété par skillsZoom() dans resize()
+
+// half : demi-taille à l'écran ; paint(g, z) dessine autour de (0,0).
+// Attention : shadowBlur ignore l'échelle du contexte, donc × LAYER_SS.
+function getLayer(id, z, half, paint) {
+  const key = id + '@' + z;
+  let layer = layerCache.get(key);
+  if (!layer) {
+    const c = document.createElement('canvas');
+    c.width = c.height = Math.ceil(half * 2 * LAYER_SS);
+    const g = c.getContext('2d');
+    g.scale(LAYER_SS, LAYER_SS); g.translate(half, half);
+    paint(g, z);
+    layer = { c, half };
+    layerCache.set(key, layer);
+  }
+  return layer;
+}
+
+function blitLayer(layer, x, y, scale, rot) {
+  const h = layer.half * scale;
+  if (x + h * 1.5 < 0 || x - h * 1.5 > W || y + h * 1.5 < 0 || y - h * 1.5 > H) return;
+  if (rot) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.drawImage(layer.c, -h, -h, h * 2, h * 2);
+    ctx.restore();
+  } else {
+    ctx.drawImage(layer.c, x - h, y - h, h * 2, h * 2);
+  }
+}
+
+// Objet dont tout grandit avec le zoom : un seul calque suffit, remis à l'échelle
+function drawObject(id, halfAt, paint, x, y, rot) {
+  const z = zoomStops.find(s => s >= cam.zoom - .001) || zoomStops[zoomStops.length - 1];
+  blitLayer(getLayer(id, z, halfAt(z), paint), x, y, cam.zoom / z, rot);
+}
+
+// Nuage d'étoiles : l'écartement suit le zoom mais pas la taille des points,
+// d'où le fondu entre les deux calques voisins pendant la transition
+function drawStars(id, pts, radius, sizeK, alphaK, x, y, rot) {
+  const paint = (g, z) => {
+    for (const p of pts) {
+      const [r, gr, b] = p.cr;
+      g.globalAlpha = Math.min(1, p.al * alphaK);
+      g.fillStyle   = `rgb(${r},${gr},${b})`;
+      g.beginPath(); g.arc(p.lx * z, p.ly * z, p.sz * sizeK, 0, Math.PI * 2); g.fill();
+    }
+  };
+  const last = zoomStops.length - 1;
+  let i = 0;
+  while (i < last && zoomStops[i + 1] <= cam.zoom + .001) i++;
+  const lo = zoomStops[i], hi = zoomStops[Math.min(i + 1, last)];
+  const w  = hi > lo ? Math.max(0, Math.min(1, (cam.zoom - lo) / (hi - lo))) : 0;
+  const base = ctx.globalAlpha;
+  for (const [z, a] of [[lo, 1 - w], [hi, w]]) {
+    if (a < .01) continue;
+    ctx.globalAlpha = base * a;
+    blitLayer(getLayer(id, z, radius * z + 3, paint), x, y, cam.zoom / z, rot);
+  }
+  ctx.globalAlpha = base;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1302,6 +1370,79 @@ const SKILLS = [
 // ═══════════════════════════════════════════════════════════════════════════
 //  [space station supprimée — remplacée par la galaxie centrale]
 // ═══════════════════════════════════════════════════════════════════════════
+const STATION_LIGHTS = [ // calque, côté, phase, couleur, halo
+  ['station-red',   -1, 0,       'rgb(255,80,80)',  'rgba(255,60,60,.8)'],
+  ['station-green',  1, Math.PI, 'rgb(80,255,120)', 'rgba(60,255,100,.8)'],
+];
+
+function paintStation(g2, z) {
+  const u = z; // unité de base
+
+  // ── Poutre centrale horizontale ──
+  g2.fillStyle = 'rgba(180,195,215,.85)';
+  g2.fillRect(-38 * u, -3.5 * u, 76 * u, 7 * u);
+
+  // ── Panneaux solaires gauche (2 paires) ──
+  const panelColors = ['rgba(30,60,120,.9)', 'rgba(25,50,105,.85)'];
+  for (let i = 0; i < 2; i++) {
+    const ox = (-38 - 6 - i * 22) * u;
+    g2.fillStyle = panelColors[i % 2];
+    g2.fillRect(ox - 18 * u, -8 * u, 18 * u, 16 * u);
+    // Grille cellules solaires
+    g2.strokeStyle = 'rgba(100,160,255,.25)';
+    g2.lineWidth = .5 * u;
+    for (let g = 1; g < 3; g++) {
+      g2.beginPath(); g2.moveTo(ox - 18 * u, (-8 + g * 5.33) * u);
+      g2.lineTo(ox, (-8 + g * 5.33) * u); g2.stroke();
+    }
+    for (let g = 1; g < 3; g++) {
+      g2.beginPath(); g2.moveTo((ox - 12 + g * 6) * u, -8 * u);
+      g2.lineTo((ox - 12 + g * 6) * u,  8 * u); g2.stroke();
+    }
+  }
+
+  // ── Panneaux solaires droite (2 paires) ──
+  for (let i = 0; i < 2; i++) {
+    const ox = (38 + 6 + i * 22) * u;
+    g2.fillStyle = panelColors[i % 2];
+    g2.fillRect(ox, -8 * u, 18 * u, 16 * u);
+    g2.strokeStyle = 'rgba(100,160,255,.25)';
+    g2.lineWidth = .5 * u;
+    for (let g = 1; g < 3; g++) {
+      g2.beginPath(); g2.moveTo(ox, (-8 + g * 5.33) * u);
+      g2.lineTo(ox + 18 * u, (-8 + g * 5.33) * u); g2.stroke();
+    }
+    for (let g = 1; g < 3; g++) {
+      g2.beginPath(); g2.moveTo((ox + 6 + g * 6) * u, -8 * u);
+      g2.lineTo((ox + 6 + g * 6) * u,  8 * u); g2.stroke();
+    }
+  }
+
+  // ── Module central (hub) ──
+  const hubGrad = g2.createRadialGradient(-4 * u, -4 * u, 1 * u, 0, 0, 16 * u);
+  hubGrad.addColorStop(0,   'rgba(230,240,255,1)');
+  hubGrad.addColorStop(.55, 'rgba(155,175,210,1)');
+  hubGrad.addColorStop(1,   'rgba(80,100,140,1)');
+  g2.fillStyle = hubGrad;
+  g2.shadowBlur = 18 * u * LAYER_SS; g2.shadowColor = 'rgba(120,200,255,.55)';
+  g2.beginPath(); g2.arc(0, 0, 16 * u, 0, Math.PI * 2); g2.fill();
+  g2.shadowBlur = 0;
+
+  // Anneau du hub
+  g2.strokeStyle = 'rgba(200,220,255,.45)';
+  g2.lineWidth = 1.5 * u;
+  g2.beginPath(); g2.arc(0, 0, 18 * u, 0, Math.PI * 2); g2.stroke();
+
+  // ── Modules latéraux (petits cylindres) ──
+  for (const ox of [-26, 26]) {
+    const mg = g2.createRadialGradient(ox * u - 2 * u, -2 * u, 1 * u, ox * u, 0, 8 * u);
+    mg.addColorStop(0,   'rgba(210,225,245,.95)');
+    mg.addColorStop(1,   'rgba(90,110,150,.85)');
+    g2.fillStyle = mg;
+    g2.beginPath(); g2.arc(ox * u, 0, 8 * u, 0, Math.PI * 2); g2.fill();
+  }
+}
+
 function drawSpaceStation(t) {
   const s = w2s(0, 0), zf = cam.zoom;
   const rot = t * .00008; // rotation très lente
@@ -1314,88 +1455,18 @@ function drawSpaceStation(t) {
   ctx.fillStyle = halo;
   ctx.beginPath(); ctx.arc(s.x, s.y, 80 * zf, 0, Math.PI * 2); ctx.fill();
 
-  ctx.save();
-  ctx.translate(s.x, s.y);
-  ctx.rotate(rot);
-
-  const u = zf; // unité de base
-
-  // ── Poutre centrale horizontale ──
-  ctx.fillStyle = 'rgba(180,195,215,.85)';
-  ctx.fillRect(-38 * u, -3.5 * u, 76 * u, 7 * u);
-
-  // ── Panneaux solaires gauche (2 paires) ──
-  const panelColors = ['rgba(30,60,120,.9)', 'rgba(25,50,105,.85)'];
-  for (let i = 0; i < 2; i++) {
-    const ox = (-38 - 6 - i * 22) * u;
-    ctx.fillStyle = panelColors[i % 2];
-    ctx.fillRect(ox - 18 * u, -8 * u, 18 * u, 16 * u);
-    // Grille cellules solaires
-    ctx.strokeStyle = 'rgba(100,160,255,.25)';
-    ctx.lineWidth = .5 * u;
-    for (let g = 1; g < 3; g++) {
-      ctx.beginPath(); ctx.moveTo(ox - 18 * u, (-8 + g * 5.33) * u);
-      ctx.lineTo(ox, (-8 + g * 5.33) * u); ctx.stroke();
-    }
-    for (let g = 1; g < 3; g++) {
-      ctx.beginPath(); ctx.moveTo((ox - 12 + g * 6) * u, -8 * u);
-      ctx.lineTo((ox - 12 + g * 6) * u,  8 * u); ctx.stroke();
-    }
-  }
-
-  // ── Panneaux solaires droite (2 paires) ──
-  for (let i = 0; i < 2; i++) {
-    const ox = (38 + 6 + i * 22) * u;
-    ctx.fillStyle = panelColors[i % 2];
-    ctx.fillRect(ox, -8 * u, 18 * u, 16 * u);
-    ctx.strokeStyle = 'rgba(100,160,255,.25)';
-    ctx.lineWidth = .5 * u;
-    for (let g = 1; g < 3; g++) {
-      ctx.beginPath(); ctx.moveTo(ox, (-8 + g * 5.33) * u);
-      ctx.lineTo(ox + 18 * u, (-8 + g * 5.33) * u); ctx.stroke();
-    }
-    for (let g = 1; g < 3; g++) {
-      ctx.beginPath(); ctx.moveTo((ox + 6 + g * 6) * u, -8 * u);
-      ctx.lineTo((ox + 6 + g * 6) * u,  8 * u); ctx.stroke();
-    }
-  }
-
-  // ── Module central (hub) ──
-  const hubGrad = ctx.createRadialGradient(-4 * u, -4 * u, 1 * u, 0, 0, 16 * u);
-  hubGrad.addColorStop(0,   'rgba(230,240,255,1)');
-  hubGrad.addColorStop(.55, 'rgba(155,175,210,1)');
-  hubGrad.addColorStop(1,   'rgba(80,100,140,1)');
-  ctx.fillStyle = hubGrad;
-  ctx.shadowBlur = 18 * u; ctx.shadowColor = 'rgba(120,200,255,.55)';
-  ctx.beginPath(); ctx.arc(0, 0, 16 * u, 0, Math.PI * 2); ctx.fill();
-  ctx.shadowBlur = 0;
-
-  // Anneau du hub
-  ctx.strokeStyle = 'rgba(200,220,255,.45)';
-  ctx.lineWidth = 1.5 * u;
-  ctx.beginPath(); ctx.arc(0, 0, 18 * u, 0, Math.PI * 2); ctx.stroke();
-
-  // ── Modules latéraux (petits cylindres) ──
-  for (const ox of [-26, 26]) {
-    const mg = ctx.createRadialGradient(ox * u - 2 * u, -2 * u, 1 * u, ox * u, 0, 8 * u);
-    mg.addColorStop(0,   'rgba(210,225,245,.95)');
-    mg.addColorStop(1,   'rgba(90,110,150,.85)');
-    ctx.fillStyle = mg;
-    ctx.beginPath(); ctx.arc(ox * u, 0, 8 * u, 0, Math.PI * 2); ctx.fill();
-  }
+  drawObject('station', z => 84 * z, paintStation, s.x, s.y, rot);
 
   // ── Feux de navigation (clignotants) ──
-  const blink = .5 + .5 * Math.sin(t * .003);
-  ctx.fillStyle = `rgba(255,80,80,${(.6 * blink).toFixed(2)})`;
-  ctx.shadowBlur = 6 * u; ctx.shadowColor = 'rgba(255,60,60,.8)';
-  ctx.beginPath(); ctx.arc(-78 * u, 0, 2 * u, 0, Math.PI * 2); ctx.fill();
-  const blink2 = .5 + .5 * Math.sin(t * .003 + Math.PI);
-  ctx.fillStyle = `rgba(80,255,120,${(.6 * blink2).toFixed(2)})`;
-  ctx.shadowColor = 'rgba(60,255,100,.8)';
-  ctx.beginPath(); ctx.arc(78 * u, 0, 2 * u, 0, Math.PI * 2); ctx.fill();
-  ctx.shadowBlur = 0;
-
-  ctx.restore();
+  const base = ctx.globalAlpha;
+  for (const [id, side, phase, fill, glow] of STATION_LIGHTS) {
+    ctx.globalAlpha = base * .6 * (.5 + .5 * Math.sin(t * .003 + phase));
+    drawObject(id, z => 10 * z, (g, z) => {
+      g.shadowBlur = 6 * z * LAYER_SS; g.shadowColor = glow; g.fillStyle = fill;
+      g.beginPath(); g.arc(0, 0, 2 * z, 0, Math.PI * 2); g.fill();
+    }, s.x + Math.cos(rot) * side * 78 * zf, s.y + Math.sin(rot) * side * 78 * zf);
+  }
+  ctx.globalAlpha = base;
 
   // ── Label "Lucas Fouquet" au-dessus ──
   if (view === 'home') {
@@ -1444,18 +1515,7 @@ function drawGalaxy(t) {
   ctx.beginPath(); ctx.arc(gs.x, gs.y, 40 * zf, 0, Math.PI * 2); ctx.fill();
 
   // Star particles (rotated)
-  const cosR = Math.cos(rot), sinR = Math.sin(rot);
-  for (const p of GAL_PTS) {
-    const px = p.lx * cosR - p.ly * sinR;
-    const py = p.lx * sinR + p.ly * cosR;
-    const sx = gs.x + px * zf, sy = gs.y + py * zf;
-    if (sx < -4 || sx > W + 4 || sy < -4 || sy > H + 4) continue;
-    const [r, g, b] = p.cr;
-    ctx.globalAlpha = p.al;
-    ctx.fillStyle   = `rgb(${r},${g},${b})`;
-    ctx.beginPath(); ctx.arc(sx, sy, p.sz, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
+  drawStars('galaxy', GAL_PTS, 122, 1, 1, gs.x, gs.y, rot);
 
   // Hover ring
   if (hovered === 'main') {
@@ -1498,15 +1558,7 @@ function drawCluster() {
   ctx.beginPath(); ctx.arc(cs.x, cs.y, maxR * zf * .55, 0, Math.PI * 2); ctx.fill();
 
   // Star particles
-  for (const p of CL_PTS) {
-    const sx = cs.x + p.lx * zf, sy = cs.y + p.ly * zf;
-    if (sx < -4 || sx > W + 4 || sy < -4 || sy > H + 4) continue;
-    const [r, g, b] = p.cr;
-    ctx.globalAlpha = p.al;
-    ctx.fillStyle   = `rgb(${r},${g},${b})`;
-    ctx.beginPath(); ctx.arc(sx, sy, p.sz, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
+  drawStars('cluster', CL_PTS, 74, 1, 1, cs.x, cs.y, 0);
 
   // Hover ring
   if (view === 'home' && hovered === 'cluster') {
@@ -1522,6 +1574,8 @@ function drawCluster() {
 // ═══════════════════════════════════════════════════════════════════════════
 function drawNebula(t) {
   const nw = POS.nebula, ns = w2s(nw.x, nw.y), zf = cam.zoom;
+  const ext = 165 * zf; // hors champ (vue Compétences) : rien à peindre
+  if (ns.x + ext < 0 || ns.x - ext > W || ns.y + ext < 0 || ns.y - ext > H) return;
   const p1 = .97 + .03 * Math.sin(t * .0007);
   const p2 = .97 + .03 * Math.sin(t * .0005 + 1.2);
 
@@ -1564,15 +1618,7 @@ function drawNebula(t) {
   ctx.beginPath(); ctx.arc(ns.x, ns.y, 30 * zf, 0, Math.PI * 2); ctx.fill();
 
   // Étoiles dans la nébuleuse
-  for (const p of NEB_PTS) {
-    const sx = ns.x + p.lx * zf, sy = ns.y + p.ly * zf;
-    if (sx < -4 || sx > W + 4 || sy < -4 || sy > H + 4) continue;
-    const [r, g, b] = p.cr;
-    ctx.globalAlpha = Math.min(1, p.al * 1.8);
-    ctx.fillStyle   = `rgb(${r},${g},${b})`;
-    ctx.beginPath(); ctx.arc(sx, sy, p.sz * 1.2, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
+  drawStars('nebula', NEB_PTS, 92, 1.2, 1.8, ns.x, ns.y, 0);
 
   // Hover ring
   if (view === 'hub' && hovered === 'nebula') {
@@ -1649,10 +1695,11 @@ function drawPulsar(t) {
   }
 
   // Noyau étoile à neutrons
-  ctx.shadowBlur = 30 * zf; ctx.shadowColor = 'rgba(140,225,255,1)';
-  ctx.fillStyle = 'rgba(230,248,255,1)';
-  ctx.beginPath(); ctx.arc(ps.x, ps.y, r, 0, Math.PI * 2); ctx.fill();
-  ctx.shadowBlur = 0;
+  drawObject('pulsar', z => 42 * z, (g, z) => {
+    g.shadowBlur = 30 * z * LAYER_SS; g.shadowColor = 'rgba(140,225,255,1)';
+    g.fillStyle = 'rgba(230,248,255,1)';
+    g.beginPath(); g.arc(0, 0, 9 * z, 0, Math.PI * 2); g.fill();
+  }, ps.x, ps.y);
 
   if (view === 'home' || view === 'hub') drawBodyLabel(ps, 'pulsar', r * 5 + 18 * zf);
 }
@@ -1660,13 +1707,59 @@ function drawPulsar(t) {
 // ═══════════════════════════════════════════════════════════════════════════
 //  DRAW — EASTER EGG (planète cachée)
 // ═══════════════════════════════════════════════════════════════════════════
+function paintEgg(g2, z, blink) {
+  const u = z;
+  g2.shadowBlur  = 10 * z * LAYER_SS;
+  g2.shadowColor = 'rgba(80,220,120,.55)';
+
+  // Fuselage
+  g2.fillStyle = 'rgba(180,198,215,.90)';
+  g2.beginPath(); g2.roundRect(-7 * u, -4.5 * u, 14 * u, 9 * u, 2 * u); g2.fill();
+
+  // Solar panels — left
+  g2.fillStyle = 'rgba(28,58,118,.92)';
+  g2.fillRect(-24 * u, -3.5 * u, 15 * u, 7 * u);
+  g2.strokeStyle = 'rgba(100,165,255,.30)';
+  g2.lineWidth   = 0.45 * u;
+  for (let g = 1; g < 3; g++) {
+    g2.beginPath(); g2.moveTo(-24 * u, (-3.5 + g * 2.33) * u);
+    g2.lineTo(-9 * u, (-3.5 + g * 2.33) * u); g2.stroke();
+  }
+  g2.beginPath(); g2.moveTo(-16.5 * u, -3.5 * u); g2.lineTo(-16.5 * u, 3.5 * u); g2.stroke();
+
+  // Solar panels — right
+  g2.fillStyle = 'rgba(28,58,118,.92)';
+  g2.fillRect(9 * u, -3.5 * u, 15 * u, 7 * u);
+  for (let g = 1; g < 3; g++) {
+    g2.beginPath(); g2.moveTo(9 * u, (-3.5 + g * 2.33) * u);
+    g2.lineTo(24 * u, (-3.5 + g * 2.33) * u); g2.stroke();
+  }
+  g2.beginPath(); g2.moveTo(16.5 * u, -3.5 * u); g2.lineTo(16.5 * u, 3.5 * u); g2.stroke();
+
+  // Antenna
+  g2.strokeStyle = 'rgba(200,220,240,.75)';
+  g2.lineWidth   = 0.7 * u;
+  g2.beginPath(); g2.moveTo(0, -4.5 * u); g2.lineTo(0, -11 * u); g2.stroke();
+  g2.fillStyle   = 'rgba(255,210,70,.95)';
+  g2.shadowBlur  = 6 * z * LAYER_SS;
+  g2.shadowColor = 'rgba(255,200,60,.8)';
+  g2.beginPath(); g2.arc(0, -11 * u, 1.8 * u, 0, Math.PI * 2); g2.fill();
+
+  // Nav light — blinking green
+  if (blink) {
+    g2.shadowColor = 'rgba(80,255,120,.9)';
+    g2.shadowBlur  = 5 * z * LAYER_SS;
+    g2.fillStyle   = '#50ff78';
+    g2.beginPath(); g2.arc(-7 * u, 0, 1.2 * u, 0, Math.PI * 2); g2.fill();
+  }
+}
+
 function drawEasterEgg() {
   const ew = POS.egg, es = w2s(ew.x, ew.y), zf = cam.zoom;
   const r  = 13 * zf;
   if (es.x < -r * 5 || es.x > W + r * 5 || es.y < -r * 5 || es.y > H + r * 5) return;
 
   const rot = lastFrameT * 0.00022;
-  const u   = zf;
 
   // Soft green glow
   const halo = ctx.createRadialGradient(es.x, es.y, 0, es.x, es.y, r * 3);
@@ -1675,56 +1768,9 @@ function drawEasterEgg() {
   ctx.fillStyle = halo;
   ctx.beginPath(); ctx.arc(es.x, es.y, r * 3, 0, Math.PI * 2); ctx.fill();
 
-  ctx.save();
-  ctx.translate(es.x, es.y);
-  ctx.rotate(rot);
-  ctx.shadowBlur  = 10 * zf;
-  ctx.shadowColor = 'rgba(80,220,120,.55)';
-
-  // Fuselage
-  ctx.fillStyle = 'rgba(180,198,215,.90)';
-  ctx.beginPath(); ctx.roundRect(-7 * u, -4.5 * u, 14 * u, 9 * u, 2 * u); ctx.fill();
-
-  // Solar panels — left
-  ctx.fillStyle = 'rgba(28,58,118,.92)';
-  ctx.fillRect(-24 * u, -3.5 * u, 15 * u, 7 * u);
-  ctx.strokeStyle = 'rgba(100,165,255,.30)';
-  ctx.lineWidth   = 0.45 * u;
-  for (let g = 1; g < 3; g++) {
-    ctx.beginPath(); ctx.moveTo(-24 * u, (-3.5 + g * 2.33) * u);
-    ctx.lineTo(-9 * u, (-3.5 + g * 2.33) * u); ctx.stroke();
-  }
-  ctx.beginPath(); ctx.moveTo(-16.5 * u, -3.5 * u); ctx.lineTo(-16.5 * u, 3.5 * u); ctx.stroke();
-
-  // Solar panels — right
-  ctx.fillStyle = 'rgba(28,58,118,.92)';
-  ctx.fillRect(9 * u, -3.5 * u, 15 * u, 7 * u);
-  for (let g = 1; g < 3; g++) {
-    ctx.beginPath(); ctx.moveTo(9 * u, (-3.5 + g * 2.33) * u);
-    ctx.lineTo(24 * u, (-3.5 + g * 2.33) * u); ctx.stroke();
-  }
-  ctx.beginPath(); ctx.moveTo(16.5 * u, -3.5 * u); ctx.lineTo(16.5 * u, 3.5 * u); ctx.stroke();
-
-  // Antenna
-  ctx.strokeStyle = 'rgba(200,220,240,.75)';
-  ctx.lineWidth   = 0.7 * u;
-  ctx.beginPath(); ctx.moveTo(0, -4.5 * u); ctx.lineTo(0, -11 * u); ctx.stroke();
-  ctx.fillStyle   = 'rgba(255,210,70,.95)';
-  ctx.shadowBlur  = 6 * zf;
-  ctx.shadowColor = 'rgba(255,200,60,.8)';
-  ctx.beginPath(); ctx.arc(0, -11 * u, 1.8 * u, 0, Math.PI * 2); ctx.fill();
-
-  // Nav light — blinking green
+  // Deux calques : voyant éteint / allumé
   const blink = Math.sin(lastFrameT * 0.003) > 0;
-  if (blink) {
-    ctx.shadowColor = 'rgba(80,255,120,.9)';
-    ctx.shadowBlur  = 5 * zf;
-    ctx.fillStyle   = '#50ff78';
-    ctx.beginPath(); ctx.arc(-7 * u, 0, 1.2 * u, 0, Math.PI * 2); ctx.fill();
-  }
-
-  ctx.shadowBlur = 0;
-  ctx.restore();
+  drawObject(blink ? 'egg-on' : 'egg-off', z => 38 * z, (g, z) => paintEgg(g, z, blink), es.x, es.y, rot);
 
   if (hovered === 'egg') {
     ctx.strokeStyle = 'rgba(80,255,120,.28)'; ctx.lineWidth = 1.5;
@@ -1823,6 +1869,36 @@ function drawPlanets(t) {
   }
 }
 
+// Texte avec halo : une fois le zoom stabilisé, copié depuis un calque ajusté au mot
+function drawGlowText(text, font, col, align, x, y) {
+  const paint = (g, blurK) => {
+    g.font = font; g.textAlign = align; g.fillStyle = col;
+    g.shadowBlur = 8 * blurK; g.shadowColor = col + 'aa';
+    g.fillText(text, 0, 0);
+    g.shadowBlur = 0;
+  };
+  if (cam.zoom !== camT.zoom) {
+    ctx.save(); ctx.translate(x, y); paint(ctx, 1); ctx.restore();
+    return;
+  }
+  const key = 'text@' + text + font;
+  let layer = layerCache.get(key);
+  if (!layer) {
+    ctx.font = font;
+    const m = ctx.measureText(text), pad = 14;
+    const l = m.actualBoundingBoxLeft + pad, up = m.actualBoundingBoxAscent + pad;
+    const w = l + m.actualBoundingBoxRight + pad, h = up + m.actualBoundingBoxDescent + pad;
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * LAYER_SS); c.height = Math.ceil(h * LAYER_SS);
+    const g = c.getContext('2d');
+    g.scale(LAYER_SS, LAYER_SS); g.translate(l, up);
+    paint(g, LAYER_SS);
+    layer = { c, l, up };
+    layerCache.set(key, layer);
+  }
+  ctx.drawImage(layer.c, x - layer.l, y - layer.up, layer.c.width / LAYER_SS, layer.c.height / LAYER_SS);
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 //  DRAW — SKILL STARS (skills view)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1858,25 +1934,24 @@ function drawSkillStars(t) {
 
     // ── Étoile à 4 branches (lentement animée) ──
     const rot = t * .00035 + sk.a;
-    ctx.save();
     ctx.globalAlpha = tw;
-    ctx.shadowBlur  = 18 * zf; ctx.shadowColor = col;
-    ctx.fillStyle   = col;
-    ctx.beginPath();
-    for (let p = 0; p < 8; p++) {
-      const ang = rot + (p * Math.PI) / 4;
-      const rad = p % 2 === 0 ? r * 1.55 : r * 0.42;
-      p === 0
-        ? ctx.moveTo(ss.x + Math.cos(ang) * rad, ss.y + Math.sin(ang) * rad)
-        : ctx.lineTo(ss.x + Math.cos(ang) * rad, ss.y + Math.sin(ang) * rad);
-    }
-    ctx.closePath(); ctx.fill();
-    // Noyau brillant central
-    ctx.shadowBlur = 6 * zf;
-    ctx.fillStyle  = 'rgba(255,255,255,.85)';
-    ctx.beginPath(); ctx.arc(ss.x, ss.y, r * .45, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
-    ctx.restore();
+    drawObject('skill-' + i, z => 28 * z, (g, z) => {
+      const r = 4.5 * z;
+      g.shadowBlur = 18 * z * LAYER_SS; g.shadowColor = col;
+      g.fillStyle  = col;
+      g.beginPath();
+      for (let p = 0; p < 8; p++) {
+        const ang = (p * Math.PI) / 4;
+        const rad = p % 2 === 0 ? r * 1.55 : r * 0.42;
+        g.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      g.closePath(); g.fill();
+      // Noyau brillant central
+      g.shadowBlur = 6 * z * LAYER_SS;
+      g.fillStyle  = 'rgba(255,255,255,.85)';
+      g.beginPath(); g.arc(0, 0, r * .45, 0, Math.PI * 2); g.fill();
+    }, ss.x, ss.y, rot);
+    ctx.globalAlpha = 1;
 
     // ── Label ──
     const labelDist = r * 4.5 + 18;
@@ -1886,17 +1961,13 @@ function drawSkillStars(t) {
     const tAlign = ca > 0.25 ? 'left' : ca < -0.25 ? 'right' : 'center';
     const lineH  = Math.max(11, 14 * zf);
     const lyTop  = Math.sin(sk.a) < -0.3 ? ly - lineH * 1.4 : ly; // étiquettes du haut : nom + sous-titre au-dessus de l'étoile
-    ctx.save();
-    ctx.textAlign  = tAlign;
-    ctx.font       = `700 ${Math.max(10, 12.5 * zf)}px 'Segoe UI',system-ui,sans-serif`;
-    ctx.fillStyle  = col;
-    ctx.shadowBlur = 8; ctx.shadowColor = col + 'aa';
-    ctx.fillText(sk[lang === 'fr' ? 'fr' : 'en'], lx, lyTop + lineH * .35);
-    ctx.shadowBlur = 0;
+    ctx.textAlign = tAlign;
+    drawGlowText(sk[lang === 'fr' ? 'fr' : 'en'], `700 ${Math.max(10, 12.5 * zf)}px 'Segoe UI',system-ui,sans-serif`,
+                 col, tAlign, lx, lyTop + lineH * .35);
     ctx.font       = `500 ${Math.max(7, 9.5 * zf)}px 'Segoe UI',system-ui,sans-serif`;
     ctx.fillStyle  = 'rgba(255,255,255,.3)';
     ctx.fillText(sk[lang === 'fr' ? 'subfr' : 'suben'], lx, lyTop + lineH * 1.35);
-    ctx.restore();
+    ctx.textAlign = 'start';
   });
 }
 
@@ -2885,8 +2956,7 @@ window.dismissIntro = function () {
   const el = document.getElementById('rocket-cursor');
   if (!el) return;
   document.addEventListener('mousemove', e => {
-    el.style.left = e.clientX + 'px';
-    el.style.top  = e.clientY + 'px';
+    el.style.translate = `${e.clientX}px ${e.clientY}px`; // s'ajoute au transform CSS, sans recalcul de mise en page
     el.style.opacity = '1';
   });
   document.addEventListener('mouseleave', () => { el.style.opacity = '0'; });
@@ -2920,12 +2990,14 @@ function applyLang(root) {
 // ═══════════════════════════════════════════════════════════════════════════
 //  CAMERA UPDATE
 // ═══════════════════════════════════════════════════════════════════════════
-function updateCamera() {
+function updateCamera(dt) {
   if (!drag.on) {
-    const k = .065;
+    // Même vitesse à 30, 60 ou 144 images/s (6,5 % par frame à 60 Hz)
+    const k = 1 - Math.pow(1 - .065, dt / (1000 / 60));
     cam.x    += (camT.x    - cam.x)    * k;
     cam.y    += (camT.y    - cam.y)    * k;
     cam.zoom += (camT.zoom - cam.zoom) * k;
+    if (Math.abs(camT.zoom - cam.zoom) < .001) cam.zoom = camT.zoom;
   }
   // Share with space.js for background parallax
   window.SPACE_CAM = { x: cam.x * .1, y: cam.y * .1 };
@@ -2937,7 +3009,11 @@ function updateCamera() {
 function resize() {
   W = UC.width  = window.innerWidth;
   H = UC.height = window.innerHeight;
+  zoomStops  = [...new Set([1.5, 2.2, skillsZoom()])].sort((a, b) => a - b);
+  layerCache = new Map();
+  needsDraw  = true;
 }
+let needsDraw = true;
 window.addEventListener('resize', resize);
 resize();
 
@@ -2971,11 +3047,13 @@ PLANET_NODES.forEach(p => {
   p.el.addEventListener('mouseleave', () => { _hoveredPlanet = false; });
 });
 
+const PLANETS_OVERLAY = document.getElementById('planets-overlay');
+PLANET_NODES.forEach(p => { p.el.style.left = '0'; p.el.style.top = '0'; });
+
 function rotatePlanets(t) {
-  const ov = document.getElementById('planets-overlay');
   const dt = _lastOrbitT ? t - _lastOrbitT : 0;
   _lastOrbitT = t;
-  if (!ov.classList.contains('visible')) return;
+  if (!PLANETS_OVERLAY.classList.contains('visible')) return;
 
   // Accumulate angle with current speed — no jump on speed change
   const spd = _hoveredPlanet ? ORBIT_SPD * 0.15 : ORBIT_SPD;
@@ -2983,8 +3061,9 @@ function rotatePlanets(t) {
 
   for (const p of PLANET_NODES) {
     const a = p.a0 + _orbitAngle;
-    p.el.style.left = (50 + ORBIT_RX * Math.cos(a)) + '%';
-    p.el.style.top  = (50 + ORBIT_RY * Math.sin(a)) + '%';
+    const x = (50 + ORBIT_RX * Math.cos(a)) / 100 * W;
+    const y = (50 + ORBIT_RY * Math.sin(a)) / 100 * H;
+    p.el.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
   }
 }
 
@@ -3185,20 +3264,43 @@ function drawBlackHole(t) {
   ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill();
 
   // Photon sphere ring
-  ctx.strokeStyle = 'rgba(255,180,60,.5)';
-  ctx.lineWidth   = .7;
-  ctx.shadowBlur  = 8 * zf;
-  ctx.shadowColor = 'rgba(255,140,40,.6)';
-  ctx.beginPath(); ctx.arc(s.x, s.y, r * 1.22, 0, Math.PI * 2); ctx.stroke();
-  ctx.shadowBlur = 0;
+  drawObject('photon-ring', z => 34 * z, (g, z) => {
+    g.strokeStyle = 'rgba(255,180,60,.5)';
+    g.lineWidth   = .7;
+    g.shadowBlur  = 8 * z * LAYER_SS;
+    g.shadowColor = 'rgba(255,140,40,.6)';
+    g.beginPath(); g.arc(0, 0, 18 * z * 1.22, 0, Math.PI * 2); g.stroke();
+  }, s.x, s.y);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  MAIN LOOP
 // ═══════════════════════════════════════════════════════════════════════════
+// Écrans quasi opaques qui recouvrent tout : inutile d'animer le ciel derrière
+const COVERS = ['intro', 'transmission', 'panel'].map(id => document.getElementById(id));
+const EGG_GAME = document.getElementById('egg-game');
+const HINT = document.getElementById('hint');
+
+function isCovered() {
+  return COVERS.some(el => el.classList.contains('visible')) || EGG_GAME.style.display === 'block';
+}
+
+// Écrire textContent relance une mise en page : seulement si le texte change
+function setHint(text) {
+  HINT.style.opacity = '1';
+  if (HINT.textContent !== text) HINT.textContent = text;
+}
+
 function loop(t) {
+  requestAnimationFrame(loop);
+
+  window.SPACE_PAUSED = isCovered();
+  if (window.SPACE_PAUSED && !needsDraw) { lastFrameT = t; _lastOrbitT = t; return; }
+  needsDraw = false;
+
+  const dt = Math.min(t - lastFrameT, 50);
   lastFrameT = t;
-  updateCamera();
+  updateCamera(dt);
   ctx.clearRect(0, 0, W, H);
 
   if (view === 'hub') drawOrbits();
@@ -3240,26 +3342,16 @@ function loop(t) {
   }
 
   if (view === 'hub') {
-    const hint = document.getElementById('hint');
-    hint.style.opacity = '1';
-    hint.textContent   = lang === 'fr'
-      ? 'Choisir une destination'
-      : 'Choose a destination';
+    setHint(lang === 'fr' ? 'Choisir une destination' : 'Choose a destination');
   }
 
   if (view === 'skills') {
     const hitSk = hitTestSkill(mouseX, mouseY);
     UC.style.cursor = drag.on ? 'grabbing' : hitSk ? 'pointer' : 'grab';
-    const hint = document.getElementById('hint');
-    if (!drag.on) {
-      hint.style.opacity = '1';
-      hint.textContent   = lang === 'fr' ? 'Cliquer sur une étoile · En savoir plus' : 'Click a star · Learn more';
-    }
+    if (!drag.on) setHint(lang === 'fr' ? 'Cliquer sur une étoile · En savoir plus' : 'Click a star · Learn more');
   }
 
   if (view === 'skills') drawSkillStars(t);
-
-  requestAnimationFrame(loop);
 }
 
 requestAnimationFrame(loop);

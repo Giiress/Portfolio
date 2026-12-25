@@ -7,7 +7,7 @@
 (function () {
   const canvas = document.getElementById('starfield');
   if (!canvas) return;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false }); // fond opaque : composition moins coûteuse
 
   let W, H;
 
@@ -19,6 +19,23 @@
   let cam  = { x: 0, y: 0 };
   let vel  = { x: 0, y: 0 };
   let drag = { active: false, sx: 0, sy: 0, cx: 0, cy: 0 };
+
+  // ── SPRITES ───────────────────────────────────────────────────────────────
+  // Les halos (shadowBlur) et les grands dégradés coûtent cher : on les peint une
+  // seule fois hors écran, puis on ne fait que recopier l'image à chaque frame.
+  const SPRITE_SS = 2; // suréchantillonnage, pour rester net entre deux pixels
+  function makeSprite(half, paint) {
+    const c = document.createElement('canvas');
+    c.width = c.height = Math.ceil(half * 2 * SPRITE_SS);
+    const g = c.getContext('2d');
+    g.scale(SPRITE_SS, SPRITE_SS);
+    g.translate(half, half);
+    paint(g);
+    return { c, half };
+  }
+  function drawSprite(sp, x, y) {
+    ctx.drawImage(sp.c, x - sp.half, y - sp.half, sp.half * 2, sp.half * 2);
+  }
 
   // ── LAYERS ────────────────────────────────────────────────────────────────
   const LAYER_CFG = [
@@ -47,10 +64,21 @@
   let nextShooter = 0;
 
   // ── RESIZE ────────────────────────────────────────────────────────────────
+  // Fond fixe (dégradé + nébuleuses + atmosphère du soleil), repeint seulement
+  // au redimensionnement ou quand la caméra a assez bougé pour que ça se voie.
+  const backdrop = document.createElement('canvas');
+  const bctx = backdrop.getContext('2d', { alpha: false });
+  const BACKDROP_STEP = 6; // unités caméra : moins d'un demi-pixel de parallaxe
+  let backdropCam = null, sunSprite = null, needsDraw = true;
+
   function resize() {
     W = canvas.width  = window.innerWidth;
     H = canvas.height = window.innerHeight;
     SUN.r = Math.min(W, H) * 0.055;
+    sunSprite = null;
+    backdrop.width = W; backdrop.height = H;
+    backdropCam = null;
+    needsDraw = true;
     buildLayers();
   }
 
@@ -91,10 +119,10 @@
     nextShooter = Date.now() + 1800 + Math.random() * 5000;
   }
 
-  function updateShooters() {
+  function updateShooters(k) { // k = nombre de frames 60 Hz écoulées
     if (Date.now() > nextShooter) spawnShooter();
     shooters = shooters.filter(s => s.life > 0);
-    for (const s of shooters) { s.x += s.vx; s.y += s.vy; s.life -= s.decay; }
+    for (const s of shooters) { s.x += s.vx * k; s.y += s.vy * k; s.life -= s.decay * k; }
   }
 
   function drawShooters() {
@@ -115,6 +143,33 @@
     }
   }
 
+  function paintSunDisk(g, r) {
+    // Mid glow
+    const mg = g.createRadialGradient(0, 0, r * .3, 0, 0, r * 2.5);
+    mg.addColorStop(0,   'rgba(255,230,140,.22)');
+    mg.addColorStop(.4,  'rgba(255,180,60,.1)');
+    mg.addColorStop(1,   'transparent');
+    g.fillStyle = mg;
+    g.beginPath(); g.arc(0, 0, r * 2.5, 0, Math.PI * 2); g.fill();
+
+    // Disk (shadowBlur ignore l'échelle du contexte, d'où SPRITE_SS)
+    const dk = g.createRadialGradient(-r * .25, -r * .25, r * .05, 0, 0, r);
+    dk.addColorStop(0,   'rgba(255,255,220,1)');
+    dk.addColorStop(.35, 'rgba(255,230,120,1)');
+    dk.addColorStop(.7,  'rgba(255,180,40,1)');
+    dk.addColorStop(1,   'rgba(220,100,20,.9)');
+    g.fillStyle = dk;
+    g.shadowBlur = 60 * SPRITE_SS; g.shadowColor = 'rgba(255,180,60,.6)';
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+    g.shadowBlur = 0;
+
+    // Limb darkening
+    const lb = g.createRadialGradient(0, 0, r * .6, 0, 0, r);
+    lb.addColorStop(0, 'transparent'); lb.addColorStop(1, 'rgba(160,60,0,.35)');
+    g.fillStyle = lb;
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+  }
+
   // ── SUN (project pages only) ──────────────────────────────────────────────
   function drawSun(t, c) {
     const px = W * SUN.wx - c.x * SUN.parallax;
@@ -122,14 +177,6 @@
     const r  = SUN.r;
 
     ctx.save();
-
-    // Atmosphere
-    const atmo = ctx.createRadialGradient(px, py, r * .5, px, py, r * 9);
-    atmo.addColorStop(0,   'rgba(255,200,80,.04)');
-    atmo.addColorStop(.3,  'rgba(255,160,40,.022)');
-    atmo.addColorStop(1,   'transparent');
-    ctx.fillStyle = atmo;
-    ctx.beginPath(); ctx.arc(px, py, r * 9, 0, Math.PI * 2); ctx.fill();
 
     // Corona
     for (let i = 0; i < SUN.coronaRays; i++) {
@@ -151,30 +198,9 @@
       ctx.stroke();
     }
 
-    // Mid glow
-    const mg = ctx.createRadialGradient(px, py, r * .3, px, py, r * 2.5);
-    mg.addColorStop(0,   'rgba(255,230,140,.22)');
-    mg.addColorStop(.4,  'rgba(255,180,60,.1)');
-    mg.addColorStop(1,   'transparent');
-    ctx.fillStyle = mg;
-    ctx.beginPath(); ctx.arc(px, py, r * 2.5, 0, Math.PI * 2); ctx.fill();
-
-    // Disk
-    const dk = ctx.createRadialGradient(px - r * .25, py - r * .25, r * .05, px, py, r);
-    dk.addColorStop(0,   'rgba(255,255,220,1)');
-    dk.addColorStop(.35, 'rgba(255,230,120,1)');
-    dk.addColorStop(.7,  'rgba(255,180,40,1)');
-    dk.addColorStop(1,   'rgba(220,100,20,.9)');
-    ctx.fillStyle = dk;
-    ctx.shadowBlur = 60; ctx.shadowColor = 'rgba(255,180,60,.6)';
-    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
-
-    // Limb darkening
-    const lb = ctx.createRadialGradient(px, py, r * .6, px, py, r);
-    lb.addColorStop(0, 'transparent'); lb.addColorStop(1, 'rgba(160,60,0,.35)');
-    ctx.fillStyle = lb;
-    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+    // Disque + lueur : ne changent pas, donc pré-rendus
+    if (!sunSprite) sunSprite = makeSprite(r + Math.max(r * 1.5, 70), g => paintSunDisk(g, r));
+    drawSprite(sunSprite, px, py);
 
     // Lens flares
     const fd = { x: .5 - SUN.wx, y: .5 - SUN.wy };
@@ -201,18 +227,66 @@
       const py = n.wy * H - c.y * n.parallax;
       const rx = n.rx * W, ry = n.ry * H;
       const r  = Math.max(rx, ry);
-      ctx.save(); ctx.scale(rx / r, ry / r);
+      bctx.save(); bctx.scale(rx / r, ry / r);
       const sx = px * (r / rx), sy = py * (r / ry);
-      const g  = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+      const g  = bctx.createRadialGradient(sx, sy, 0, sx, sy, r);
       g.addColorStop(0, n.c0); g.addColorStop(.5, n.c1); g.addColorStop(1, 'transparent');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      bctx.fillStyle = g;
+      bctx.beginPath(); bctx.arc(sx, sy, r, 0, Math.PI * 2); bctx.fill();
+      bctx.restore();
     }
+  }
+
+  // ── BACKDROP (static layer) ───────────────────────────────────────────────
+  function paintBackdrop(c) {
+    const bg = bctx.createRadialGradient(W * .5, H * .3, 0, W * .5, H * .5, Math.max(W, H) * .9);
+    bg.addColorStop(0,   '#08062a');
+    bg.addColorStop(.4,  '#04041a');
+    bg.addColorStop(1,   '#02020e');
+    bctx.fillStyle = bg; bctx.fillRect(0, 0, W, H);
+
+    drawNebulae(c);
+
+    if (IS_PROJECT) {
+      const px = W * SUN.wx - c.x * SUN.parallax;
+      const py = H * SUN.wy - c.y * SUN.parallax;
+      const r  = SUN.r;
+      const atmo = bctx.createRadialGradient(px, py, r * .5, px, py, r * 9);
+      atmo.addColorStop(0,   'rgba(255,200,80,.04)');
+      atmo.addColorStop(.3,  'rgba(255,160,40,.022)');
+      atmo.addColorStop(1,   'transparent');
+      bctx.fillStyle = atmo;
+      bctx.beginPath(); bctx.arc(px, py, r * 9, 0, Math.PI * 2); bctx.fill();
+    }
+    backdropCam = { x: c.x, y: c.y };
   }
 
   // ── STARS ─────────────────────────────────────────────────────────────────
   const TINTS = [null, [200, 220, 255], [255, 220, 180]];
+
+  const STAR_FILL = TINTS.map(c => c ? `rgb(${c.join(',')})` : 'white');
+
+  function buildStarSprites(s) {
+    const rgb   = (TINTS[s.tint] || [255, 255, 255]).join(',');
+    const spike = s.r * 4;
+    s.spikes = makeSprite(spike + 1, g => {
+      for (const [x1, y1, x2, y2, w, h] of [
+        [-spike, 0, spike, 0, spike * 2, 1],
+        [0, -spike, 0, spike, 1, spike * 2],
+      ]) {
+        const sg = g.createLinearGradient(x1, y1, x2, y2);
+        sg.addColorStop(0,  'transparent');
+        sg.addColorStop(.5, `rgb(${rgb})`);
+        sg.addColorStop(1,  'transparent');
+        g.fillStyle = sg; g.fillRect(x1, y1, w, h);
+      }
+    });
+    s.glow = makeSprite(s.r * 7, g => {
+      g.shadowBlur = s.r * 5 * SPRITE_SS; g.shadowColor = STAR_FILL[s.tint];
+      g.fillStyle  = STAR_FILL[s.tint];
+      g.beginPath(); g.arc(0, 0, s.r, 0, Math.PI * 2); g.fill();
+    });
+  }
 
   function drawLayers(t, c) {
     for (const layer of layers) {
@@ -222,34 +296,20 @@
         const pad = s.r * 4;
         if (sx < -pad || sx > W + pad || sy < -pad || sy > H + pad) continue;
 
-        const a   = s.base * (0.45 + 0.55 * Math.sin(t * s.speed + s.phase));
-        const col = TINTS[s.tint];
-        ctx.globalAlpha = a;
+        const a = s.base * (0.45 + 0.55 * Math.sin(t * s.speed + s.phase));
+        if (a <= 0) continue;
 
         if (s.r > 1.5) {
-          const spike = s.r * 4;
-          const sa    = a * 0.35;
-          const rgb   = col ? `${col[0]},${col[1]},${col[2]}` : '255,255,255';
-          for (const [x1, y1, x2, y2, w, h] of [
-            [sx - spike, sy, sx + spike, sy, spike * 2, 1],
-            [sx, sy - spike, sx, sy + spike, 1, spike * 2],
-          ]) {
-            const sg = ctx.createLinearGradient(x1, y1, x2, y2);
-            sg.addColorStop(0, 'transparent');
-            sg.addColorStop(.5, `rgba(${rgb},${sa.toFixed(3)})`);
-            sg.addColorStop(1, 'transparent');
-            ctx.fillStyle = sg; ctx.fillRect(x1, y1, w, h);
-          }
-          ctx.shadowBlur  = s.r * 5;
-          ctx.shadowColor = col ? `rgb(${col[0]},${col[1]},${col[2]})` : 'white';
+          if (!s.glow) buildStarSprites(s);
+          ctx.globalAlpha = a * a * 0.35;
+          drawSprite(s.spikes, sx, sy);
+          ctx.globalAlpha = a;
+          drawSprite(s.glow, sx, sy);
         } else {
-          ctx.shadowBlur = 0;
+          ctx.globalAlpha = a;
+          ctx.fillStyle = STAR_FILL[s.tint];
+          ctx.beginPath(); ctx.arc(sx, sy, s.r, 0, Math.PI * 2); ctx.fill();
         }
-
-        ctx.beginPath(); ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = col ? `rgb(${col[0]},${col[1]},${col[2]})` : 'white';
-        ctx.fill();
-        ctx.shadowBlur = 0;
       }
     }
     ctx.globalAlpha = 1;
@@ -285,33 +345,41 @@
   }
 
   // ── MAIN LOOP ─────────────────────────────────────────────────────────────
+  const IDLE_MS = 30; // ciel immobile (scintillement seul) : ~30 images/s suffisent
+  let lastT = 0, lastCam = { x: 0, y: 0 };
+
   function loop(t) {
+    requestAnimationFrame(loop);
+
     const c = getCam();
+    const moving = drag.active || shooters.length > 0 ||
+      Math.abs(c.x - lastCam.x) + Math.abs(c.y - lastCam.y) > .01;
+    // SPACE_PAUSED : posé par index.html quand un écran opaque recouvre le ciel
+    if (!needsDraw && (window.SPACE_PAUSED || (!moving && (reduced() || t - lastT < IDLE_MS)))) return;
+
+    const k = Math.min(t - lastT, 50) / (1000 / 60); // vitesse identique à 30, 60 ou 144 Hz
+    lastT = t; lastCam = { x: c.x, y: c.y };
+    needsDraw = false;
 
     if (!drag.active && IS_PROJECT) {
-      cam.x += vel.x; cam.y += vel.y;
-      vel.x *= 0.92;  vel.y *= 0.92;
+      const f = Math.pow(0.92, k);
+      cam.x += vel.x * k; cam.y += vel.y * k;
+      vel.x *= f;         vel.y *= f;
     }
 
-    ctx.clearRect(0, 0, W, H);
+    if (!backdropCam ||
+        Math.abs(c.x - backdropCam.x) > BACKDROP_STEP || Math.abs(c.y - backdropCam.y) > BACKDROP_STEP) {
+      paintBackdrop(c);
+    }
+    ctx.drawImage(backdrop, 0, 0);
 
-    // Background gradient
-    const bg = ctx.createRadialGradient(W * .5, H * .3, 0, W * .5, H * .5, Math.max(W, H) * .9);
-    bg.addColorStop(0,   '#08062a');
-    bg.addColorStop(.4,  '#04041a');
-    bg.addColorStop(1,   '#02020e');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-
-    drawNebulae(c);
     const tt = reduced() ? 0 : t;
     if (IS_PROJECT) drawSun(tt, c);
     drawLayers(tt, c);
     if (!reduced()) {
-      updateShooters();
+      updateShooters(k);
       drawShooters();
     }
-
-    requestAnimationFrame(loop);
   }
 
   window.addEventListener('resize', resize);

@@ -18,7 +18,7 @@
     #starfield { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
     .page { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding: 5.5rem 2rem 5rem; }
 
-    .nav-back { position: fixed; top: 1.5rem; left: 1.75rem; z-index: 100; display: flex; align-items: center; gap: .45rem; background: rgba(2,2,14,.8); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.1); border-radius: .35rem; color: rgba(255,255,255,.5); font-size: .75rem; font-weight: 700; padding: .38rem .9rem; text-decoration: none; letter-spacing: .05em; transition: color .2s, border-color .2s; }
+    .nav-back { position: fixed; top: 1.5rem; left: 1.75rem; z-index: 100; display: flex; align-items: center; gap: .45rem; background: rgba(2,2,14,.94); border: 1px solid rgba(255,255,255,.1); border-radius: .35rem; color: rgba(255,255,255,.5); font-size: .75rem; font-weight: 700; padding: .38rem .9rem; text-decoration: none; letter-spacing: .05em; transition: color .2s, border-color .2s; }
     .nav-back:hover { color: white; border-color: rgba(255,255,255,.3); }
 
     .eyebrow { font-size: .68rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.5); margin-bottom: .6rem; }
@@ -216,7 +216,7 @@
 
   <!-- Vidéo de démo (version compressée 720p de la vidéo de l'équipe) -->
   <div class="video-wrap">
-    <video controls preload="none" playsinline poster="../assets/img/twiin-poster.jpg" title="Twiin — vidéo de démo">
+    <video controls preload="none" playsinline poster="../assets/img/twiin-poster.webp" title="Twiin — vidéo de démo">
       <source src="../assets/video/twiin-demo.mp4" type="video/mp4"/>
     </video>
   </div>
@@ -239,14 +239,14 @@
 
     <div class="gallery">
       <figure class="shot wide" onclick="openLightbox(this.querySelector('img').src)">
-        <img loading="lazy" decoding="async" src="../assets/img/twiin-equipe.jpg" alt="L'équipe Twiin et les participants du hackathon Build The Future"/>
+        <img loading="lazy" decoding="async" src="../assets/img/twiin-equipe.webp" alt="L'équipe Twiin et les participants du hackathon Build The Future"/>
         <figcaption>Remise des prix du hackathon Build The Future, novembre 2026</figcaption>
       </figure>
     </div>
     <div class="visuals">
-      <div class="visual" onclick="openLightbox(this.querySelector('img').src)"><img loading="lazy" decoding="async" src="../assets/img/twiin-visuel-jumeaux.png" alt="Visuel Twiin : les jumeaux Iris et Ilo"/></div>
-      <div class="visual" onclick="openLightbox(this.querySelector('img').src)"><img loading="lazy" decoding="async" src="../assets/img/twiin-visuel-etapes.png" alt="Visuel Twiin : vous montrez, Twiin refait, Twiin automatise"/></div>
-      <div class="visual" onclick="openLightbox(this.querySelector('img').src)"><img loading="lazy" decoding="async" src="../assets/img/twiin-visuel-victoire.png" alt="Visuel Twiin : on a gagné grâce à un agent qui clique"/></div>
+      <div class="visual" onclick="openLightbox(this.querySelector('img').src)"><img loading="lazy" decoding="async" src="../assets/img/twiin-visuel-jumeaux.webp" alt="Visuel Twiin : les jumeaux Iris et Ilo"/></div>
+      <div class="visual" onclick="openLightbox(this.querySelector('img').src)"><img loading="lazy" decoding="async" src="../assets/img/twiin-visuel-etapes.webp" alt="Visuel Twiin : vous montrez, Twiin refait, Twiin automatise"/></div>
+      <div class="visual" onclick="openLightbox(this.querySelector('img').src)"><img loading="lazy" decoding="async" src="../assets/img/twiin-visuel-victoire.webp" alt="Visuel Twiin : on a gagné grâce à un agent qui clique"/></div>
     </div>
   </div>
 
@@ -256,7 +256,7 @@
     <div class="section-eyebrow">Certification</div>
     <div class="section-title">Vainqueur du hackathon</div>
     <div class="cert-wrap">
-      <img loading="lazy" decoding="async" src="../assets/img/twiin-certification.jpg" alt="Certificat AI Certified Builder de l'Eugenia School décerné à Lucas Fouquet pour la 1re place du hackathon Build the Future, Paris, 20 novembre 2026" onclick="openLightbox(this.src)"/>
+      <img loading="lazy" decoding="async" src="../assets/img/twiin-certification.webp" alt="Certificat AI Certified Builder de l'Eugenia School décerné à Lucas Fouquet pour la 1re place du hackathon Build the Future, Paris, 20 novembre 2026" onclick="openLightbox(this.src)"/>
       <p class="section-text">Certificat « AI Certified Builder » remis par l'Eugenia School pour la 1re place du hackathon Build the Future, signé par le jury de H Company, Vercel et l'école. Paris, le 20 novembre 2026.</p>
     </div>
   </div>
@@ -346,27 +346,27 @@
     <div class="section-title">Twiin en images</div>
     <div class="gallery">
       <figure class="shot" onclick="openLightbox(this.querySelector('img').src)">
-        <img loading="lazy" decoding="async" src="../assets/img/twiin-audit.jpg" alt="Twiin : audit du poste de travail"/>
+        <img loading="lazy" decoding="async" src="../assets/img/twiin-audit.webp" alt="Twiin : audit du poste de travail"/>
         <figcaption>L'audit du poste repère les tâches qui coûtent le plus d'heures</figcaption>
       </figure>
       <figure class="shot" onclick="openLightbox(this.querySelector('img').src)">
-        <img loading="lazy" decoding="async" src="../assets/img/twiin-telephone.jpg" alt="Twiin : une demande envoyée depuis le téléphone"/>
+        <img loading="lazy" decoding="async" src="../assets/img/twiin-telephone.webp" alt="Twiin : une demande envoyée depuis le téléphone"/>
         <figcaption>Depuis le téléphone : « envoie-moi la facture »</figcaption>
       </figure>
       <figure class="shot" onclick="openLightbox(this.querySelector('img').src)">
-        <img loading="lazy" decoding="async" src="../assets/img/twiin-holo-mac.jpg" alt="Holo pilote Gmail sur le Mac"/>
+        <img loading="lazy" decoding="async" src="../assets/img/twiin-holo-mac.webp" alt="Holo pilote Gmail sur le Mac"/>
         <figcaption>Holo prend la main sur le Mac et ouvre Gmail</figcaption>
       </figure>
       <figure class="shot" onclick="openLightbox(this.querySelector('img').src)">
-        <img loading="lazy" decoding="async" src="../assets/img/twiin-automatisations.jpg" alt="Twiin : la liste des automatisations"/>
+        <img loading="lazy" decoding="async" src="../assets/img/twiin-automatisations.webp" alt="Twiin : la liste des automatisations"/>
         <figcaption>Chaque tâche devient un workflow, avec une branche par entreprise suivie</figcaption>
       </figure>
       <figure class="shot" onclick="openLightbox(this.querySelector('img').src)">
-        <img loading="lazy" decoding="async" src="../assets/img/twiin-marque.jpg" alt="Twiin : interface aux couleurs de l'entreprise"/>
+        <img loading="lazy" decoding="async" src="../assets/img/twiin-marque.webp" alt="Twiin : interface aux couleurs de l'entreprise"/>
         <figcaption>Mise en service : toute l'interface prend la marque de l'entreprise</figcaption>
       </figure>
       <figure class="shot" onclick="openLightbox(this.querySelector('img').src)">
-        <img loading="lazy" decoding="async" src="../assets/img/twiin-architecture.jpg" alt="Twiin : le Mac, le cloud et le téléphone"/>
+        <img loading="lazy" decoding="async" src="../assets/img/twiin-architecture.webp" alt="Twiin : le Mac, le cloud et le téléphone"/>
         <figcaption>Trois endroits, une seule tâche : le Mac, le cloud et le téléphone</figcaption>
       </figure>
     </div>

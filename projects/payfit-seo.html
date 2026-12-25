@@ -11,7 +11,7 @@
     #starfield { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
     .page { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 5.5rem 2rem 5rem; }
 
-    .nav-back { position: fixed; top: 1.5rem; left: 1.75rem; z-index: 100; display: flex; align-items: center; gap: .45rem; background: rgba(2,2,14,.8); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.1); border-radius: .35rem; color: rgba(255,255,255,.5); font-size: .75rem; font-weight: 700; padding: .38rem .9rem; text-decoration: none; letter-spacing: .05em; transition: color .2s, border-color .2s; }
+    .nav-back { position: fixed; top: 1.5rem; left: 1.75rem; z-index: 100; display: flex; align-items: center; gap: .45rem; background: rgba(2,2,14,.94); border: 1px solid rgba(255,255,255,.1); border-radius: .35rem; color: rgba(255,255,255,.5); font-size: .75rem; font-weight: 700; padding: .38rem .9rem; text-decoration: none; letter-spacing: .05em; transition: color .2s, border-color .2s; }
     .nav-back:hover { color: white; border-color: rgba(255,255,255,.3); }
 
     .eyebrow { font-size: .68rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.5); margin-bottom: .6rem; }
@@ -158,10 +158,10 @@
     <p class="section-text">Plutôt qu'une veille manuelle chronophage, j'ai conçu un système entièrement automatisé : les scénarios Make collectent l'actualité via Google News RSS, GPT-4o-mini extrait la sémantique, les agents Dust analysent et priorisent, et Google Sheets centralise les outputs pour l'équipe SEO.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.8rem;">
       <div style="border-radius:.5rem;overflow:hidden;border:1px solid rgba(255,255,255,.07);cursor:zoom-in;" onclick="openLightbox(this.querySelector('img').src)">
-        <img loading="lazy" decoding="async" src="../assets/img/IMG_7747.JPG" alt="Hackathon Payfit" style="display:block;width:100%;height:220px;object-fit:cover;"/>
+        <img loading="lazy" decoding="async" src="../assets/img/IMG_7747.webp" alt="Hackathon Payfit" style="display:block;width:100%;height:220px;object-fit:cover;"/>
       </div>
       <div style="border-radius:.5rem;overflow:hidden;border:1px solid rgba(255,255,255,.07);cursor:zoom-in;" onclick="openLightbox(this.querySelector('img').src)">
-        <img loading="lazy" decoding="async" src="../assets/img/IMG_7748.JPG" alt="Hackathon Payfit" style="display:block;width:100%;height:220px;object-fit:cover;"/>
+        <img loading="lazy" decoding="async" src="../assets/img/IMG_7748.webp" alt="Hackathon Payfit" style="display:block;width:100%;height:220px;object-fit:cover;"/>
       </div>
     </div>
   </div>
@@ -172,8 +172,8 @@
   <div class="section">
     <div class="section-eyebrow">Architecture</div>
     <div class="section-title">Agents Dust</div>
-    <div class="dust-wrap" onclick="openLightbox('../assets/img/payfit-architecture-dust.png')">
-      <img loading="lazy" decoding="async" src="../assets/img/payfit-architecture-dust.png" alt="Architecture des agents Dust — Payfit SEO">
+    <div class="dust-wrap" onclick="openLightbox('../assets/img/payfit-architecture-dust.webp')">
+      <img loading="lazy" decoding="async" src="../assets/img/payfit-architecture-dust.webp" alt="Architecture des agents Dust — Payfit SEO">
     </div>
     <div class="arch-caption" style="background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-top:none;border-radius:0 0 .4rem .4rem;padding:.55rem 1rem;font-size:.67rem;color:rgba(255,255,255,.5);display:flex;align-items:center;gap:.4rem">
       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -197,8 +197,8 @@
 
     <!-- Panel 1 -->
     <div class="sc-panel active" id="sc-panel-0">
-      <div class="sc-screenshot" onclick="openLightbox('../assets/img/payfit-scenario-1.png')">
-        <img loading="lazy" decoding="async" src="../assets/img/payfit-scenario-1.png" alt="Scénario 1 Make — Génération mots-clés">
+      <div class="sc-screenshot" onclick="openLightbox('../assets/img/payfit-scenario-1.webp')">
+        <img loading="lazy" decoding="async" src="../assets/img/payfit-scenario-1.webp" alt="Scénario 1 Make — Génération mots-clés">
       </div>
       <div class="sc-body">
         <p class="sc-desc">
@@ -222,8 +222,8 @@
 
           <div style="margin-top:.9rem">
             <div style="font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-bottom:.55rem">Onglet « Requêtes » — Google Sheet Mots-clés Actualités</div>
-            <div style="border:1px solid rgba(255,255,255,.07);border-radius:.45rem;overflow:hidden;background:#0d0c1a;cursor:zoom-in" onclick="openLightbox('../assets/img/Requêtes.png')">
-              <img loading="lazy" decoding="async" src="../assets/img/Requêtes.png" alt="Onglet Requêtes — Mots-clés Actualités" style="display:block;width:100%;height:auto">
+            <div style="border:1px solid rgba(255,255,255,.07);border-radius:.45rem;overflow:hidden;background:#0d0c1a;cursor:zoom-in" onclick="openLightbox('../assets/img/Requêtes.webp')">
+              <img loading="lazy" decoding="async" src="../assets/img/Requêtes.webp" alt="Onglet Requêtes — Mots-clés Actualités" style="display:block;width:100%;height:auto">
             </div>
             <div style="font-size:.62rem;color:rgba(255,255,255,.5);padding:.35rem .5rem;display:flex;align-items:center;gap:.35rem">
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -239,7 +239,7 @@
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
               System prompt
             </div>
-            <img loading="lazy" decoding="async" class="pb-img" src="../assets/img/payfit-prompt-openai.png" alt="Prompt OpenAI" onclick="openLightbox('../assets/img/payfit-prompt-openai.png')">
+            <img loading="lazy" decoding="async" class="pb-img" src="../assets/img/payfit-prompt-openai.webp" alt="Prompt OpenAI" onclick="openLightbox('../assets/img/payfit-prompt-openai.webp')">
           </div>
         </div>
 
@@ -261,8 +261,8 @@
 
     <!-- Panel 2 -->
     <div class="sc-panel" id="sc-panel-1">
-      <div class="sc-screenshot" onclick="openLightbox('../assets/img/payfit-scenario-2.png')">
-        <img loading="lazy" decoding="async" src="../assets/img/payfit-scenario-2.png" alt="Scénario 2 Make — Extraction URLs">
+      <div class="sc-screenshot" onclick="openLightbox('../assets/img/payfit-scenario-2.webp')">
+        <img loading="lazy" decoding="async" src="../assets/img/payfit-scenario-2.webp" alt="Scénario 2 Make — Extraction URLs">
       </div>
       <div class="sc-body">
         <p class="sc-desc">
@@ -271,8 +271,8 @@
 
         <div style="margin-bottom:1.4rem">
           <div style="font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-bottom:.55rem">Onglet « Mots clés Actualité » — Google Sheet Mots-clés Actualités</div>
-          <div style="border:1px solid rgba(255,255,255,.07);border-radius:.45rem;overflow:hidden;background:#0d0c1a;cursor:zoom-in" onclick="openLightbox('../assets/img/Mots clés Actualité.png')">
-            <img loading="lazy" decoding="async" src="../assets/img/Mots clés Actualité.png" alt="Onglet Mots clés Actualité" style="display:block;width:100%;height:auto">
+          <div style="border:1px solid rgba(255,255,255,.07);border-radius:.45rem;overflow:hidden;background:#0d0c1a;cursor:zoom-in" onclick="openLightbox('../assets/img/Mots clés Actualité.webp')">
+            <img loading="lazy" decoding="async" src="../assets/img/Mots clés Actualité.webp" alt="Onglet Mots clés Actualité" style="display:block;width:100%;height:auto">
           </div>
           <div style="font-size:.62rem;color:rgba(255,255,255,.5);padding:.35rem .5rem;display:flex;align-items:center;gap:.35rem">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -294,8 +294,8 @@
 
     <!-- Panel 3 -->
     <div class="sc-panel" id="sc-panel-2">
-      <div class="sc-screenshot" onclick="openLightbox('../assets/img/payfit-scenario-3.png')">
-        <img loading="lazy" decoding="async" src="../assets/img/payfit-scenario-3.png" alt="Scénario 3 Make — Veille concurrents">
+      <div class="sc-screenshot" onclick="openLightbox('../assets/img/payfit-scenario-3.webp')">
+        <img loading="lazy" decoding="async" src="../assets/img/payfit-scenario-3.webp" alt="Scénario 3 Make — Veille concurrents">
       </div>
       <div class="sc-body">
         <p class="sc-desc">

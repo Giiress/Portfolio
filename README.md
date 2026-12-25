@@ -81,6 +81,13 @@ Chaque point : `{ lx, ly, sz, al, cr:[r,g,b] }`. Coordonnées en espace local (c
 
 `createRadialGradient` offset (highlight) + overlay limb-darkening radial noir → aspect 3D réaliste sans WebGL.
 
+### Performances
+
+- Étoiles, halos (`shadowBlur`), station et satellite sont peints une seule fois dans des calques hors écran (`getLayer`, `drawObject`, `drawStars`), puis recopiés à chaque frame. Éviter `shadowBlur` directement dans la boucle.
+- `shadowBlur` ignore l'échelle du contexte : le multiplier par `LAYER_SS` dans un calque.
+- L'animation se met en pause derrière un écran opaque (`isCovered`, `window.SPACE_PAUSED`) et la caméra avance selon le temps écoulé, pas le nombre de frames.
+- Images affichées en `.webp` ; les originaux restent dans `assets/img/`.
+
 ### Pulsar
 
 Tableau `PRINGS` de rings actifs. Chaque frame : spawn si `t - lastPulse > 1100 ms`, filtrage des rings dont `age >= 1`, dessin avec `opacity = (1 - age) * 0.3` et rayon `age^0.68 * 82`.
